@@ -5,6 +5,7 @@ import com.google.googlejavaformat.OpsBuilder
 import java.util.Optional
 import org.jetbrains.kotlin.psi.KtBlockExpression
 import org.jetbrains.kotlin.psi.KtExpression
+import org.jetbrains.kotlin.psi.KtIfExpression
 import org.jetbrains.kotlin.psi.KtLambdaExpression
 import org.jetbrains.kotlin.psi.KtWhenExpression
 import org.jetbrains.kotlinx.ktfmt.format.visitor.ControlFlowExpressionFormatterImpl
@@ -174,6 +175,47 @@ internal class KotlinLangControlFlowExpressionFormatterImpl : ControlFlowExpress
     }
     if (surroundConditionWithParens) {
       builder.token(")")
+    }
+  }
+
+  context(_: FormatterStateHolder)
+  override fun formatIfExpression(expression: KtIfExpression) {
+    builder.sync(expression)
+    builder.block {
+      emitKeywordWithCondition("if", expression.condition)
+
+      if (expression.then is KtBlockExpression) {
+        builder.space()
+        builder.block { format(expression.then) }
+      } else if (expression.then != null) {
+        builder.block(expressionBreakIndent) {
+          builder.breakOp(Doc.FillMode.INDEPENDENT, " ", ZERO)
+          builder.fenceComments()
+          format(expression.then)
+        }
+      }
+
+      if (expression.elseKeyword != null) {
+        if (expression.then is KtBlockExpression) {
+          builder.space()
+        } else {
+          builder.breakOp(Doc.FillMode.UNIFIED, " ", ZERO)
+        }
+
+        builder.block {
+          builder.token("else")
+          if (expression.`else` is KtBlockExpression || expression.`else` is KtIfExpression) {
+            builder.space()
+            builder.block { format(expression.`else`) }
+          } else if (expression.`else` != null) {
+            builder.breakOp(Doc.FillMode.INDEPENDENT, " ", expressionBreakIndent)
+            builder.block(expressionBreakIndent) {
+              builder.fenceComments()
+              format(expression.`else`)
+            }
+          }
+        }
+      }
     }
   }
 }
